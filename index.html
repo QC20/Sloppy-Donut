@@ -1,12 +1,458 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-	<meta charset="utf-8" />
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.1/p5.js"></script>
-	<script src="src/javascript/mySketch.js"></script>
-	<link rel="stylesheet" type="text/css" href="src/styles/style.css">
-</head>
-<body>   
-	
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sloppy Donut — interactive generative art</title>
+    <meta
+      name="description"
+      content="A stippled metaball field you can steer, populate with little creatures, recolour, and export as a moving wallpaper for your phone, tablet or desktop."
+    />
+    <meta name="theme-color" content="#fff9e0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href="https://qc20.github.io/Sloppy-Donut/" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Sloppy Donut" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sloppy Donut" />
+    <meta property="og:title" content="Sloppy Donut" />
+    <meta
+      property="og:description"
+      content="Steer a stippled donut, let a tiny ecosystem loose in it, and take it home as a moving wallpaper."
+    />
+    <meta property="og:url" content="https://qc20.github.io/Sloppy-Donut/" />
+    <meta property="og:image" content="https://qc20.github.io/Sloppy-Donut/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A ring of black stipple dots on cream paper." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VisualArtwork",
+        "name": "Sloppy Donut",
+        "artform": "Interactive generative art",
+        "artMedium": "WebGL",
+        "url": "https://qc20.github.io/Sloppy-Donut/",
+        "image": "https://qc20.github.io/Sloppy-Donut/og-image.png",
+        "creator": { "@type": "Person", "name": "QC20", "url": "https://github.com/QC20" },
+        "license": "https://opensource.org/licenses/MIT"
+      }
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <canvas
+      id="stage"
+      class="stage"
+      role="img"
+      aria-label="Sloppy Donut: a ring of stipple dots that drifts and morphs. Drag to steer it, tap to send a ripple."
+    ></canvas>
+
+    <noscript>
+      <div class="fallback">
+        <p>Sloppy Donut is drawn live in your browser and needs JavaScript.</p>
+      </div>
+    </noscript>
+    <div class="fallback" id="fallback" hidden>
+      <img src="/og-image.png" alt="A still of Sloppy Donut: a ring of black stipple dots." />
+      <p>
+        Your browser can’t run WebGL 2, so here is a still instead. A recent Chrome, Edge, Firefox
+        or Safari will show the live piece.
+      </p>
+    </div>
+
+    <button
+      id="menu-trigger"
+      class="trigger"
+      type="button"
+      aria-label="Open menu"
+      aria-expanded="false"
+      aria-controls="panel"
+      aria-keyshortcuts="M"
+    >
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <circle class="trigger__ring" cx="16" cy="16" r="9.5" />
+        <circle class="trigger__core" cx="16" cy="16" r="1.6" />
+        <path class="trigger__close" d="M11 11 21 21M21 11 11 21" />
+      </svg>
+    </button>
+
+    <div id="hint" class="hint" aria-hidden="true">
+      <p class="hint__title">the menu lives here</p>
+      <p>it fades when you’re not looking</p>
+      <p class="hint__soft" data-pointer="fine">drag to steer · click to ripple</p>
+      <p class="hint__soft" data-pointer="coarse">drag to steer · tap to ripple</p>
+    </div>
+
+    <aside
+      id="panel"
+      class="panel"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="panel-title"
+      inert
+    >
+      <header class="panel__head">
+        <div>
+          <h1 id="panel-title" class="panel__title">Sloppy Donut</h1>
+          <p class="panel__lede">a stippled field you can steer</p>
+        </div>
+        <button class="icon-btn" type="button" data-action="close" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="panel__body">
+        <!-- Capture -->
+        <details class="group" id="group-capture" open>
+          <summary>Capture</summary>
+          <div class="group__body">
+            <div class="row">
+              <button class="btn" type="button" data-action="snapshot">
+                Snapshot <kbd>S</kbd>
+              </button>
+              <button class="btn" type="button" data-action="record" aria-pressed="false">
+                <span class="rec-dot" aria-hidden="true"></span>
+                <span data-label>Record clip</span> <kbd>R</kbd>
+              </button>
+            </div>
+            <p class="note">
+              Snapshots are full-resolution PNGs. Clips capture what you see — and what you do to it
+              — for up to 30 seconds.
+            </p>
+          </div>
+        </details>
+
+        <!-- Wallpaper -->
+        <details class="group" id="group-wallpaper">
+          <summary>Wallpaper</summary>
+          <div class="group__body">
+            <label class="field">
+              <span class="field__label">Made for</span>
+              <select id="wp-device"></select>
+            </label>
+            <div class="field field--pair" id="wp-custom" hidden>
+              <label
+                ><span class="field__label">Width</span
+                ><input id="wp-w" type="number" min="64" max="4096" step="2" value="1080"
+              /></label>
+              <span aria-hidden="true">×</span>
+              <label
+                ><span class="field__label">Height</span
+                ><input id="wp-h" type="number" min="64" max="4096" step="2" value="1920"
+              /></label>
+            </div>
+
+            <div class="preview">
+              <div class="preview__frame" id="wp-frame"><canvas id="wp-preview"></canvas></div>
+              <p class="preview__meta" id="wp-meta"></p>
+            </div>
+
+            <fieldset class="seg">
+              <legend class="field__label">Format</legend>
+              <label
+                ><input type="radio" name="wp-format" value="video" checked /><span
+                  >Moving loop</span
+                ></label
+              >
+              <label><input type="radio" name="wp-format" value="still" /><span>Still</span></label>
+            </fieldset>
+            <fieldset class="seg" id="wp-length">
+              <legend class="field__label">Length</legend>
+              <label><input type="radio" name="wp-duration" value="4" /><span>4 s</span></label>
+              <label
+                ><input type="radio" name="wp-duration" value="8" checked /><span>8 s</span></label
+              >
+              <label><input type="radio" name="wp-duration" value="15" /><span>15 s</span></label>
+            </fieldset>
+            <fieldset class="seg" id="wp-fps">
+              <legend class="field__label">Smoothness</legend>
+              <label
+                ><input type="radio" name="wp-fps" value="30" checked /><span>30 fps</span></label
+              >
+              <label><input type="radio" name="wp-fps" value="60" /><span>60 fps</span></label>
+            </fieldset>
+
+            <button class="btn btn--primary btn--wide" type="button" id="wp-export">
+              Make wallpaper
+            </button>
+            <div class="progress" id="wp-progress" hidden>
+              <div class="progress__track"><div class="progress__bar"></div></div>
+              <span class="progress__label" aria-live="polite">Rendering…</span>
+              <button class="btn btn--small" type="button" id="wp-cancel">Cancel</button>
+            </div>
+            <p class="note" id="wp-note">
+              Loops are rendered frame by frame at the screen’s native resolution and fold back into
+              themselves, so they repeat without a seam. It starts from what’s on screen now.
+            </p>
+            <details class="howto">
+              <summary>Setting it as your wallpaper</summary>
+              <ul>
+                <li>
+                  <strong>iPhone</strong> — tap Share → Save Video (or Save Image). Stills work
+                  straight from Photos. Lock Screens animate Live Photos rather than videos, so turn
+                  the clip into a Live Photo with any video-to-Live-Photo app first, then pick it in
+                  Settings → Wallpaper.
+                </li>
+                <li>
+                  <strong>Android</strong> — most phones take an MP4 directly: long-press the home
+                  screen → Wallpaper → choose the video from your gallery. Samsung allows clips up
+                  to 15 s on the Lock Screen.
+                </li>
+                <li>
+                  <strong>Desktop</strong> — use the still, or a live-wallpaper app with the MP4.
+                </li>
+              </ul>
+            </details>
+          </div>
+        </details>
+
+        <!-- Colour -->
+        <details class="group" id="group-colour">
+          <summary>Colour</summary>
+          <div class="group__body">
+            <div class="swatches" id="swatches" role="radiogroup" aria-label="Palette"></div>
+            <div class="colors">
+              <label class="color"
+                ><input type="color" data-setting="paper" /><span>Paper</span></label
+              >
+              <label class="color"><input type="color" data-setting="ink" /><span>Ink</span></label>
+              <label class="color"
+                ><input type="color" data-setting="accent" /><span>Accent</span></label
+              >
+            </div>
+            <div class="row">
+              <button class="btn btn--small" type="button" data-action="invert">
+                Invert <kbd>I</kbd>
+              </button>
+              <button class="btn btn--small" type="button" data-action="shuffle">
+                Surprise me <kbd>C</kbd>
+              </button>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="hueDrift" />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Drift hue slowly</span>
+            </label>
+          </div>
+        </details>
+
+        <!-- Form -->
+        <details class="group" id="group-form">
+          <summary>Form</summary>
+          <div class="group__body">
+            <label class="range"
+              ><span>Blobs</span><input type="range" data-setting="blobs" /><output
+                data-for="blobs"
+              ></output
+            ></label>
+            <label class="range"
+              ><span>Size</span><input type="range" data-setting="scale" /><output
+                data-for="scale"
+              ></output
+            ></label>
+            <label class="range"
+              ><span>Band</span><input type="range" data-setting="band" /><output
+                data-for="band"
+              ></output
+            ></label>
+            <label class="range"
+              ><span>Grain</span><input type="range" data-setting="grain" /><output
+                data-for="grain"
+              ></output
+            ></label>
+            <label class="range"
+              ><span>Speed</span><input type="range" data-setting="speed" /><output
+                data-for="speed"
+              ></output
+            ></label>
+            <div class="row row--between">
+              <span class="note">Seed <code id="seed-value"></code></span>
+              <button class="btn btn--small" type="button" data-action="reseed">
+                New seed <kbd>N</kbd>
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Life -->
+        <details class="group" id="group-life">
+          <summary>Life</summary>
+          <div class="group__body">
+            <label class="switch">
+              <input type="checkbox" data-setting="ecosystem" />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Ecosystem <kbd>E</kbd></span>
+            </label>
+            <div class="life" data-requires="ecosystem">
+              <label class="range"
+                ><span>Drifters</span><input type="range" data-setting="drifters" /><output
+                  data-for="drifters"
+                ></output
+              ></label>
+              <label class="range"
+                ><span>Voids</span><input type="range" data-setting="voids" /><output
+                  data-for="voids"
+                ></output
+              ></label>
+              <label class="range"
+                ><span>Seeds</span><input type="range" data-setting="seeds" /><output
+                  data-for="seeds"
+                ></output
+              ></label>
+              <label class="switch">
+                <input type="checkbox" data-setting="reactions" />
+                <span class="switch__track" aria-hidden="true"></span>
+                <span>Reactions (merge, split, annihilate)</span>
+              </label>
+              <div class="row">
+                <button class="btn btn--small" type="button" data-spawn="drifter">
+                  + Drifter <kbd>1</kbd>
+                </button>
+                <button class="btn btn--small" type="button" data-spawn="void">
+                  + Void <kbd>2</kbd>
+                </button>
+                <button class="btn btn--small" type="button" data-spawn="seed">
+                  + Seeds <kbd>3</kbd>
+                </button>
+              </div>
+            </div>
+            <dl class="legend">
+              <div>
+                <dt>Drifters</dt>
+                <dd>
+                  wander and merge when they meet gently. Collide fast and they shatter into seeds;
+                  grow too big and they divide.
+                </dd>
+              </div>
+              <div>
+                <dt>Voids</dt>
+                <dd>
+                  are holes in the field that hunt drifters. Contact annihilates both in a
+                  shockwave. A void that eats enough seeds collapses into a bloom of new ones.
+                </dd>
+              </div>
+              <div>
+                <dt>Seeds</dt>
+                <dd>
+                  are shed by the donut. Drifters and voids feed on them, the donut swallows them
+                  back, and old seeds sprout into drifters.
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+
+        <!-- Senses -->
+        <details class="group" id="group-senses">
+          <summary>Senses</summary>
+          <div class="group__body">
+            <label class="switch" id="sense-sound">
+              <input type="checkbox" data-setting="sound" />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Sound — every reaction makes a note</span>
+            </label>
+            <label class="switch" id="sense-listen">
+              <input type="checkbox" data-sense="listen" />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Listen — the donut breathes with your microphone</span>
+            </label>
+            <label class="switch" id="sense-tilt" hidden>
+              <input type="checkbox" data-sense="tilt" />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Tilt — gravity follows your phone</span>
+            </label>
+            <p class="note">
+              Microphone audio is analysed on your device only. It is never recorded, stored or sent
+              anywhere.
+            </p>
+          </div>
+        </details>
+
+        <!-- About -->
+        <details class="group" id="group-about">
+          <summary>Share &amp; about</summary>
+          <div class="group__body">
+            <div class="row">
+              <button class="btn btn--small" type="button" data-action="share-link">
+                Copy link to this look
+              </button>
+              <button class="btn btn--small" type="button" data-action="fullscreen">
+                Fullscreen <kbd>F</kbd>
+              </button>
+              <button class="btn btn--small" type="button" data-action="reset">Reset</button>
+            </div>
+            <p>
+              A handful of invisible charges drift around the screen. Only the thin band of their
+              combined field that sits close to a threshold is printed — as stipple, dense at the
+              edges and thinning to nothing along the contour itself.
+            </p>
+            <table class="keys">
+              <caption class="field__label">
+                Keyboard
+              </caption>
+              <tbody>
+                <tr>
+                  <td><kbd>M</kbd></td>
+                  <td>menu</td>
+                  <td><kbd>Space</kbd></td>
+                  <td>pause</td>
+                </tr>
+                <tr>
+                  <td><kbd>S</kbd></td>
+                  <td>snapshot</td>
+                  <td><kbd>R</kbd></td>
+                  <td>record</td>
+                </tr>
+                <tr>
+                  <td><kbd>N</kbd></td>
+                  <td>new seed</td>
+                  <td><kbd>E</kbd></td>
+                  <td>ecosystem</td>
+                </tr>
+                <tr>
+                  <td><kbd>C</kbd></td>
+                  <td>surprise colours</td>
+                  <td><kbd>I</kbd></td>
+                  <td>invert</td>
+                </tr>
+                <tr>
+                  <td><kbd>1</kbd>–<kbd>3</kbd></td>
+                  <td>spawn at cursor</td>
+                  <td><kbd>F</kbd></td>
+                  <td>fullscreen</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="note">
+              No cookies, no tracking: settings are kept in this browser only.
+              <a href="https://github.com/QC20/Sloppy-Donut" target="_blank" rel="noopener"
+                >Source on GitHub</a
+              >
+              · MIT licence.
+            </p>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <button id="rec-pill" class="rec-pill" type="button" hidden aria-label="Stop recording">
+      <span class="rec-dot" aria-hidden="true"></span><span id="rec-time">0:00</span>
+      <span class="rec-pill__stop">stop</span>
+    </button>
+    <div id="paused" class="paused-badge" hidden>paused — press space</div>
+    <div id="flash" class="flash" aria-hidden="true"></div>
+    <div id="tray" class="tray" role="region" aria-label="Your export" hidden></div>
+    <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  </body>
 </html>

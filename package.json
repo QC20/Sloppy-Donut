@@ -1,0 +1,38 @@
+{
+  "name": "sloppy-donut",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Interactive generative art: a stippled metaball field you can steer, populate, recolour and export as wallpapers.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QC20/Sloppy-Donut.git"
+  },
+  "homepage": "https://qc20.github.io/Sloppy-Donut/",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "assets": "node scripts/generate-assets.mjs",
+    "check": "npm run lint && npm run format:check && npm test && npm run build"
+  },
+  "dependencies": {
+    "mediabunny": "^1.66.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
+    "prettier": "^3.10.2",
+    "vite": "^6.4.6"
+  }
+}

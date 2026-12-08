@@ -1,0 +1,24 @@
+{
+  "name": "Sloppy Donut",
+  "short_name": "Donut",
+  "description": "A stippled metaball field you can steer, populate, recolour and take home as a moving wallpaper.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#fff9e0",
+  "theme_color": "#fff9e0",
+  "categories": ["entertainment", "art"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
